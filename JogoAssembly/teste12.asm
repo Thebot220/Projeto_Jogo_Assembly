@@ -81,9 +81,11 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                         db "  1- Fase 1", 13, 10
                         db "  2- Fase 2", 13, 10
                         db "  3- Fase 3", 13, 10
-                        db "  4- Voltar ao menu inicial", 13, 10, 13, 10
-                        db "  () Escolha o numero desejado:  () ", 0
+                        db "  4- Voltar ao menu inicial", 13, 10, 0
     tamTextoFases       EQU $ - textoFases - 1
+
+    promptFase          db 13, 10, "  () Escolha o numero desejado:  () ", 0
+    tamPromptFase       EQU $ - promptFase - 1
 
     vazio db " "
     parede db "#"
@@ -98,11 +100,18 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
     moedasColetadas DWORD 0
     fraseMoedas db "Moedas: "
     moedasStr db "00", 13, 10
+
+    pontuacaoTotal      DWORD 0
+    frasePontuacao      db "Theo-Coin: "
+    pontuacaoStr        db "000", 13, 10
+    avisoVoltarFase     db "4- Voltar ao Menu Fases", 13, 10, 0
+    tamAvisoVoltarFase  EQU $ - avisoVoltarFase - 1
+
     quebra_de_linha db 13, 10
 
     frases LABEL BYTE
     fraseEscolha db "Escolha o nível que deseja jogar",10
-    fraseErro1 db "Essa escolha não é válida, tente novamente", 10
+    fraseErro1 db "Essa não tem... escolha outraa!", 10
 
     hConsole DWORD ?
     bytesEscritos DWORD ?
@@ -204,7 +213,7 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
     MenuInicial ENDP
 
     main PROC
-        INVOKE SetConsoleOutputCP, 65001    ; Muda o terminal para UTF-8
+        INVOKE SetConsoleOutputCP, 65001
 
         INVOKE GetStdHandle, SUPORTE_TERMINAL
         mov hConsole, eax
@@ -229,6 +238,24 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
 
         INVOKE WriteConsoleA, hConsole, ADDR limparTela, 7, ADDR bytesEscritos, 0
         INVOKE WriteConsoleA, hConsole, ADDR textoFases, tamTextoFases, ADDR bytesEscritos, 0
+
+        mov eax, pontuacaoTotal
+        xor edx, edx
+        mov ebx, 100
+        div ebx
+        add al, '0'
+        mov pontuacaoStr[0], al
+        mov eax, edx
+        xor edx, edx
+        mov ebx, 10
+        div ebx
+        add al, '0'
+        mov pontuacaoStr[1], al
+        add dl, '0'
+        mov pontuacaoStr[2], dl
+        INVOKE WriteConsoleA, hConsole, ADDR quebra_de_linha, 2, ADDR bytesEscritos, 0
+        INVOKE WriteConsoleA, hConsole, ADDR frasePontuacao, 16, ADDR bytesEscritos, 0
+        INVOKE WriteConsoleA, hConsole, ADDR promptFase, tamPromptFase, ADDR bytesEscritos, 0
 
         INVOKE FlushConsoleInputBuffer, hEntrada
         INVOKE ReadConsoleA, hEntrada, ADDR selecaoBuffer, 4, ADDR bytesLidosConsole, 0
@@ -380,6 +407,17 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
 
         loopJogo:
             INVOKE SetConsoleCursorPosition, hConsole, 0
+
+            INVOKE GetAsyncKeyState, 34h
+            and eax, 8000h
+            jz checaNumPad4
+            jmp voltaParaEscolha
+
+            checaNumPad4:
+            INVOKE GetAsyncKeyState, 64h
+            and eax, 8000h
+            jz direita
+            jmp voltaParaEscolha
 
 
             direita:
@@ -780,7 +818,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 cmp bl, 'v'
                 je chao2
                 inc personagem2_y
-                ; parte da gaby
                 jmp checaMoeda
 
                 chao2:
@@ -795,6 +832,7 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jne checaMoeda2
                 mov byte ptr [mapa + eax], ' '
                 inc moedasColetadas
+                inc pontuacaoTotal
 
             checaMoeda2:
                 mov eax, personagem2_y
@@ -805,6 +843,7 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jne checaArmadilha
                 mov byte ptr [mapa + eax], ' '
                 inc moedasColetadas
+                inc pontuacaoTotal
 
             checaArmadilha:
                 mov eax, personagem1_y
@@ -933,28 +972,29 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jne somentePortal1
 
                 cmp tempoPortal1, TEMPO_PORTAL_REQ
-                jl desenho
+                jge checaTempoP2
+                jmp desenho
+            checaTempoP2:
                 cmp tempoPortal2, TEMPO_PORTAL_REQ
+                jge voltaParaEscolha
+                jmp desenho
+
+            somentePortal1:
+                cmp tempoPortal1, TEMPO_PORTAL_REQ
                 jl desenho
                 jmp voltaParaEscolha
 
-                somentePortal1:
-                    cmp tempoPortal1, TEMPO_PORTAL_REQ
-                    jge voltaParaEscolha
-                    jmp desenho
+            somentePortal2:
+                cmp temPortal2, 1
+                je checaTempoSoP2
+                jmp desenho
+            checaTempoSoP2:
+                cmp tempoPortal2, TEMPO_PORTAL_REQ
+                jl desenho
 
-                somentePortal2:
-                    cmp temPortal2, 1
-                    jne desenho
-                    cmp tempoPortal2, TEMPO_PORTAL_REQ
-                    jge voltaParaEscolha
-                    jmp desenho
-
-                voltaParaEscolha:
-                    INVOKE WriteConsoleA, hConsole, ADDR limparTela, 7, ADDR bytesEscritos, 0
-                    jmp escolha
-
-
+            voltaParaEscolha:
+                INVOKE WriteConsoleA, hConsole, ADDR limparTela, 7, ADDR bytesEscritos, 0
+                jmp escolha
 
         desenho:
         mov linha, 0
@@ -1157,8 +1197,24 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
         mov moedasStr[0], al
         add dl, '0'
         mov moedasStr[1], dl
-        ; parte da gaby
         INVOKE WriteConsoleA, hConsole, ADDR fraseMoedas, 12, ADDR bytesEscritos, 0
+
+        mov eax, pontuacaoTotal
+        xor edx, edx
+        mov ebx, 100
+        div ebx
+        add al, '0'
+        mov pontuacaoStr[0], al
+        mov eax, edx
+        xor edx, edx
+        mov ebx, 10
+        div ebx
+        add al, '0'
+        mov pontuacaoStr[1], al
+        add dl, '0'
+        mov pontuacaoStr[2], dl
+        INVOKE WriteConsoleA, hConsole, ADDR frasePontuacao, 16, ADDR bytesEscritos, 0
+        INVOKE WriteConsoleA, hConsole, ADDR avisoVoltarFase, tamAvisoVoltarFase, ADDR bytesEscritos, 0
 
         INVOKE Sleep, 50
         jmp loopJogo
