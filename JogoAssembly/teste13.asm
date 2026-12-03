@@ -931,6 +931,14 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 je chao
                 cmp bl, 'v'
                 je chao
+                cmp bl, 'b'
+                je chao
+                cmp bl, 'B'
+                je chao
+                cmp bl, 'p'
+                je chao
+                cmp bl, 'P'
+                je chao
 
                 cmp escudoAtivo, 1
                 jne cair
@@ -943,14 +951,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 inc eax
                 cmp eax, hbescudo_y
                 je  chao
-                cmp bl, 'b'
-                je chao
-                cmp bl, 'B'
-                je chao
-                cmp bl, 'p'
-                je chao
-                cmp bl, 'P'
-                je chao
 
             cair:
                 inc personagem1_y
@@ -997,7 +997,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jne checaMoeda2
                 mov byte ptr [mapa + eax], ' '
                 inc moedasColetadas
-                inc pontuacaoTotal
 
             checaMoeda2:
                 mov eax, personagem2_y
@@ -1008,7 +1007,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jne checaArmadilha
                 mov byte ptr [mapa + eax], ' '
                 inc moedasColetadas
-                inc pontuacaoTotal
 
             checaArmadilha:
                 mov eax, personagem1_y
@@ -1093,8 +1091,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 mov flechaAtiva, 0
                 mov porta1Aberta, 0
                 mov porta2Aberta, 0
-                mov eax, moedasColetadas
-                sub pontuacaoTotal, eax
                 mov moedasColetadas, 0
                 mov esi, 0
             loopRestauraMapaReset:
@@ -1158,13 +1154,13 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
                 jmp desenho
             checaTempoP2:
                 cmp tempoPortal2, TEMPO_PORTAL_REQ
-                jge voltaParaEscolha
+                jge vitoriaFase
                 jmp desenho
 
             somentePortal1:
                 cmp tempoPortal1, TEMPO_PORTAL_REQ
                 jl desenho
-                jmp voltaParaEscolha
+                jmp vitoriaFase
 
             somentePortal2:
                 cmp temPortal2, 1
@@ -1173,6 +1169,10 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
             checaTempoSoP2:
                 cmp tempoPortal2, TEMPO_PORTAL_REQ
                 jl desenho
+
+            vitoriaFase:
+                mov eax, moedasColetadas
+                add pontuacaoTotal, eax
 
             voltaParaEscolha:
                 INVOKE WriteConsoleA, hConsole, ADDR limparTela, 7, ADDR bytesEscritos, 0
@@ -1408,22 +1408,6 @@ SetConsoleOutputCP PROTO, wCodePageID:DWORD
         add dl, '0'
         mov moedasStr[1], dl
         INVOKE WriteConsoleA, hConsole, ADDR fraseMoedas, 12, ADDR bytesEscritos, 0
-
-        mov eax, pontuacaoTotal
-        xor edx, edx
-        mov ebx, 100
-        div ebx
-        add al, '0'
-        mov pontuacaoStr[0], al
-        mov eax, edx
-        xor edx, edx
-        mov ebx, 10
-        div ebx
-        add al, '0'
-        mov pontuacaoStr[1], al
-        add dl, '0'
-        mov pontuacaoStr[2], dl
-        INVOKE WriteConsoleA, hConsole, ADDR frasePontuacao, 16, ADDR bytesEscritos, 0
         INVOKE WriteConsoleA, hConsole, ADDR avisoVoltarFase, tamAvisoVoltarFase, ADDR bytesEscritos, 0
 
         INVOKE Sleep, 50
